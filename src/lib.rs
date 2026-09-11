@@ -109,6 +109,22 @@ impl Category {
             return Some(Category::MailTo(address.to_string()));
         }
 
+        // CommonMark implicit email autolinks (e.g. `<foo@bar.com>`) have no
+        // `mailto:` prefix in their href.
+        if !src.contains('/') && !src.contains(' ') && !src.contains(':') {
+            if let Some(at) = src.find('@') {
+                let (local, domain) = src.split_at(at);
+                let domain = &domain[1..];
+                if !local.is_empty()
+                    && domain.contains('.')
+                    && !domain.starts_with('.')
+                    && !domain.ends_with('.')
+                {
+                    return Some(Category::MailTo(src.to_string()));
+                }
+            }
+        }
+
         if let Ok(url) = src.parse() {
             return Some(Category::Url(url));
         }
