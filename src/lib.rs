@@ -127,11 +127,11 @@ impl Category {
             None => (src, None),
         };
 
-        // as a sanity check we use the http crate's PathAndQuery type to make
-        // sure the path is decoded correctly
+        // PathAndQuery separates the query but leaves spaces encoded.
+        // Decode them only in the local path, keeping the original href.
         if let Ok(path_and_query) = path.parse::<PathAndQuery>() {
             return Some(Category::FileSystem {
-                path: PathBuf::from(path_and_query.path()),
+                path: PathBuf::from(path_and_query.path().replace("%20", " ")),
                 fragment,
             });
         }
@@ -200,6 +200,20 @@ mod tests {
                 Some(Category::FileSystem {
                     path: PathBuf::from("./README.md"),
                     fragment: Some(String::from("license")),
+                }),
+            ),
+            (
+                "./Changelog/New%20This%20Game.md",
+                Some(Category::FileSystem {
+                    path: PathBuf::from("./Changelog/New This Game.md"),
+                    fragment: None,
+                }),
+            ),
+            (
+                "My%20Book/C++.md?x=a%20b#part%201",
+                Some(Category::FileSystem {
+                    path: PathBuf::from("My Book/C++.md"),
+                    fragment: Some(String::from("part%201")),
                 }),
             ),
             (
